@@ -1,0 +1,42 @@
+{$VPS_DOMAIN:localhost} {
+	encode gzip zstd
+
+	tls {
+		protocols tls1.3
+	}
+
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		Cross-Origin-Resource-Policy "same-origin"
+		-Server
+	}
+
+	# Deployed Edge-Gated sites & site verify/probe endpoints routed through Edge Gate
+	handle /deployed/* {
+		reverse_proxy edge-gate:3100 {
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	# SSE stream (disable buffering for real-time agent logs)
+	handle /api/runs/*/events {
+		reverse_proxy control-plane:3000 {
+			flush_interval -1
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	# Control Plane & Studio UI
+	handle {
+		reverse_proxy control-plane:3000 {
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+}

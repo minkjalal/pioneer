@@ -1,0 +1,26 @@
+{
+  "name": "project-pioneer",
+  "version": "2.0.0",
+  "description": "VPS-portable autonomous web security, AST remediation, 0-byte cryptographic edge gate, and resource-capped sandbox platform.",
+  "main": "services/control-plane/server.js",
+  "scripts": {
+    "start": "node services/control-plane/server.js",
+    "start:edge": "node services/edge-gate/server.js",
+    "start:agent": "node services/agent-orchestrator/server.js",
+    "start:sandbox": "node services/sandbox-runner/server.js",
+    "test": "node --test test/*.test.js",
+    "lint:syntax": "node scripts/check-syntax.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "@babel/generator": "^7.26.0",
+    "@babel/parser": "^7.26.0",
+    "@babel/traverse": "^7.26.0",
+    "adm-zip": "^0.5.16",
+    "diff": "^7.0.0",
+    "parse5": "^7.2.1",
+    "postcss": "^8.4.49"
+  }
+}

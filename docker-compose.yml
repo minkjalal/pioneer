@@ -1,0 +1,111 @@
+services:
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      VPS_DOMAIN: ${VPS_DOMAIN:-localhost}
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - control-plane
+      - edge-gate
+    networks:
+      - pioneer-internal
+
+  control-plane:
+    build:
+      context: .
+      dockerfile: services/control-plane/Dockerfile
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3000
+      PIONEER_DATA_DIR: /data
+      PIONEER_SECRET: ${PIONEER_SECRET}
+      PIONEER_VAULT_KEY: ${PIONEER_VAULT_KEY}
+      SANDBOX_MIN_RAM_GB: ${SANDBOX_MIN_RAM_GB:-2}
+      SANDBOX_MAX_RAM_GB: ${SANDBOX_MAX_RAM_GB:-4}
+      SANDBOX_MIN_CPUS: ${SANDBOX_MIN_CPUS:-2}
+      SANDBOX_MAX_CPUS: ${SANDBOX_MAX_CPUS:-4}
+      VPS_CONNECTED: ${VPS_CONNECTED:-false}
+      VPS_MAX_RAM_GB: ${VPS_MAX_RAM_GB:-32}
+      VPS_MAX_CPUS: ${VPS_MAX_CPUS:-16}
+      VPS_DOMAIN: ${VPS_DOMAIN:-localhost}
+      SANDBOX_DOCKER_IMAGE: ${SANDBOX_DOCKER_IMAGE:-pioneer-sandbox-worker:latest}
+      SANDBOX_DOCKER_NETWORK: ${SANDBOX_DOCKER_NETWORK:-pioneer-sandbox-net}
+    volumes:
+      - pioneer_data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - pioneer-internal
+      - pioneer-sandbox-net
+
+  edge-gate:
+    build:
+      context: .
+      dockerfile: services/edge-gate/Dockerfile
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      EDGE_PORT: 3100
+      PIONEER_DATA_DIR: /data
+      PIONEER_SECRET: ${PIONEER_SECRET}
+      CONTROL_PLANE_URL: http://control-plane:3000
+      EDGE_RATE_LIMIT_MAX: ${EDGE_RATE_LIMIT_MAX:-120}
+      EDGE_RATE_LIMIT_WINDOW_MS: ${EDGE_RATE_LIMIT_WINDOW_MS:-60000}
+    volumes:
+      - pioneer_data:/data
+    depends_on:
+      - control-plane
+    networks:
+      - pioneer-internal
+
+  agent-orchestrator:
+    build:
+      context: .
+      dockerfile: services/agent-orchestrator/Dockerfile
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      AGENT_PORT: 3200
+    networks:
+      - pioneer-internal
+
+  sandbox-runner:
+    build:
+      context: .
+      dockerfile: services/sandbox-runner/Dockerfile
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      SANDBOX_PORT: 3300
+      SANDBOX_MIN_RAM_GB: ${SANDBOX_MIN_RAM_GB:-2}
+      SANDBOX_MAX_RAM_GB: ${SANDBOX_MAX_RAM_GB:-4}
+      SANDBOX_MIN_CPUS: ${SANDBOX_MIN_CPUS:-2}
+      SANDBOX_MAX_CPUS: ${SANDBOX_MAX_CPUS:-4}
+      VPS_CONNECTED: ${VPS_CONNECTED:-false}
+      VPS_MAX_RAM_GB: ${VPS_MAX_RAM_GB:-32}
+      VPS_MAX_CPUS: ${VPS_MAX_CPUS:-16}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - pioneer-internal
+      - pioneer-sandbox-net
+
+volumes:
+  pioneer_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  pioneer-internal:
+    driver: bridge
+  pioneer-sandbox-net:
+    name: pioneer-sandbox-net
+    driver: bridge
+    internal: true

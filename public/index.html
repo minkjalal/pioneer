@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Pioneer — Security &amp; Deployment Studio</title>
+  <script src="/theme-init.js"></script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- TOP MENU BAR (32px) -->
+  <nav class="app-menubar" id="app-menubar" aria-label="Application menu">
+    <div class="menubar-items">
+      <div class="menu-group" data-menu="pioneer">
+        <button type="button" class="menu-trigger" aria-expanded="false" aria-haspopup="menu">Project Pioneer</button>
+        <div class="menu-dropdown" role="menu">
+          <button type="button" class="menu-item" role="menuitem" data-action="home">Return to Home</button>
+          <button type="button" class="menu-item" role="menuitem" data-action="about">About Project Pioneer</button>
+          <div class="menu-sep" role="separator"></div>
+          <button type="button" class="menu-item" role="menuitem" data-action="settings">Open Settings</button>
+        </div>
+      </div>
+
+      <div class="menu-group" data-menu="workspace">
+        <button type="button" class="menu-trigger" aria-expanded="false" aria-haspopup="menu">Workspace</button>
+        <div class="menu-dropdown" role="menu">
+          <button type="button" class="menu-item" role="menuitem" data-action="new-project">New Project</button>
+          <button type="button" class="menu-item" role="menuitem" data-action="browse-files">Browse Files / ZIP</button>
+          <div class="menu-sep" role="separator"></div>
+          <button type="button" class="menu-item" role="menuitem" data-action="load-template" data-template-key="velvet">Load Velvet Club</button>
+          <button type="button" class="menu-item" role="menuitem" data-action="load-template" data-template-key="novapay">Load NovaPay</button>
+          <button type="button" class="menu-item" role="menuitem" data-action="load-template" data-template-key="studio">Load Studio Minimal</button>
+          <div class="menu-sep" role="separator"></div>
+          <button type="button" class="menu-item" role="menuitem" data-action="export-zip">Export Patched ZIP</button>
+        </div>
+      </div>
+
+      <div class="menu-group" data-menu="view">
+        <button type="button" class="menu-trigger" aria-expanded="false" aria-haspopup="menu">View</button>
+        <div class="menu-dropdown" role="menu">
+          <button type="button" class="menu-item" role="menuitem" data-action="toggle-left-rail">Toggle Left Sidebar</button>
+          <button type="button" class="menu-item" role="menuitem" data-action="toggle-right-panel">Toggle Right Inspector</button>
+          <div class="menu-sep" role="separator"></div>
+          <button type="button" class="menu-item" role="menuitem" data-action="switch-tab" data-tab="ingest">Ingest &amp; Code</button>
+          <button type="button" class="menu-item" role="menuitem" data-action="switch-tab" data-tab="diff">AST Diff &amp; Vault</button>
+          <button type="button" class="menu-item" role="menuitem" data-action="switch-tab" data-tab="preview">Edge Preview &amp; WAF</button>
+        </div>
+      </div>
+
+      <div class="menu-group" data-menu="window">
+        <button type="button" class="menu-trigger" aria-expanded="false" aria-haspopup="menu">Window</button>
+        <div class="menu-dropdown" role="menu">
+          <button type="button" class="menu-item" role="menuitem" data-action="focus-mode">Focus Mode (Hide Sidebars)</button>
+          <button type="button" class="menu-item" role="menuitem" data-action="reset-layout">Reset Default Layout</button>
+          <div class="menu-sep" role="separator"></div>
+          <button type="button" class="menu-item" role="menuitem" data-action="toggle-fullscreen">Toggle Fullscreen</button>
+        </div>
+      </div>
+
+      <div class="menu-group" data-menu="features">
+        <button type="button" class="menu-trigger" aria-expanded="false" aria-haspopup="menu">Features</button>
+        <div class="menu-dropdown menu-dropdown-features" id="menu-features-dropdown" role="menu">
+          <button type="button" class="menu-item" role="menuitem" data-action="open-attack-map">
+            <span>Attack Map (Visual Flow)</span>
+          </button>
+          <button type="button" class="menu-item menu-item-split" role="menuitem" data-action="open-audit-notes">
+            <span>Audit Notes &amp; Report</span>
+            <span class="menu-count-badge is-hidden" id="menu-audit-badge">0</span>
+          </button>
+          <div class="menu-sep" role="separator"></div>
+          <div class="menu-toggle-row">
+            <span class="menu-toggle-label">Interface Mode</span>
+            <div class="seg-control seg-control-xs" id="seg-interface-mode" role="group" aria-label="Interface Mode">
+              <button type="button" class="seg-btn" data-ui-mode="simple">Simple</button>
+              <button type="button" class="seg-btn is-active" data-ui-mode="pro">Pro</button>
+            </div>
+          </div>
+          <label class="menu-toggle-row menu-switch-row">
+            <span class="menu-toggle-label">Red Code Markers</span>
+            <input type="checkbox" class="mini-switch" id="chk-red-markers" checked />
+          </label>
+          <label class="menu-toggle-row menu-switch-row">
+            <span class="menu-toggle-label">Beginner Tooltips</span>
+            <input type="checkbox" class="mini-switch" id="chk-beginner-tooltips" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Shared hidden file input accessible from Landing, Menu Bar, and Workspace -->
+  <input type="file" id="file-input" accept=".html,.htm,.js,.mjs,.cjs,.jsx,.ts,.tsx,.css,.zip" multiple hidden />
+
+  <div class="workspace-grid is-landing" id="workspace-grid">
+    <!-- B. LEFT NAVIGATION RAIL (248px) -->
+    <aside class="left-rail" id="left-rail">
+      <!-- Antigravity Utility Icon Row -->
+      <div class="rail-utility-bar">
+        <button type="button" class="icon-btn utility-emblem-btn" id="btn-home-emblem" title="Return to Home" aria-label="Return to Home">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 4h6.5a5.5 5.5 0 0 1 0 11H9.5v5H6V4zm3.5 3.2v4.6h3a2.3 2.3 0 0 0 0-4.6h-3z" fill="currentColor"></path>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-toggle-left-rail" aria-label="Toggle left sidebar" aria-expanded="true" title="Toggle Left Sidebar">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="2.5" width="12" height="11" rx="2"></rect>
+            <line x1="6" y1="2.5" x2="6" y2="13.5"></line>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-history-back" aria-label="Back" title="Back" disabled>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12.5" y1="8" x2="3.5" y2="8"></line>
+            <polyline points="7.5 4 3.5 8 7.5 12"></polyline>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-history-forward" aria-label="Forward" title="Forward" disabled>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="3.5" y1="8" x2="12.5" y2="8"></line>
+            <polyline points="8.5 4 12.5 8 8.5 12"></polyline>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-quick-search" aria-label="Quick search projects and fixtures" aria-expanded="false" title="Quick Search">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.25"></circle>
+            <line x1="10.2" y1="10.2" x2="13.5" y2="13.5"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Quick Filter Search Bar -->
+      <div class="rail-search-wrap is-hidden" id="rail-search-wrap">
+        <input type="search" id="rail-search-input" class="text-input rail-search-input" placeholder="Filter projects &amp; fixtures…" aria-label="Filter projects and fixtures" />
+      </div>
+
+      <div class="rail-top-action">
+        <button type="button" class="btn btn-new-project" id="btn-new-upload">+ New Project</button>
+      </div>
+
+      <section class="rail-section">
+        <div class="rail-header">
+          <span>Projects</span>
+        </div>
+        <div class="project-list" id="project-list"></div>
+      </section>
+
+      <section class="rail-section">
+        <button type="button" class="accordion-trigger" id="btn-toggle-fixtures" aria-expanded="true">
+          <span>Sample Fixtures</span>
+          <svg class="accordion-chevron" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="4 6 8 10 12 6"></polyline>
+          </svg>
+        </button>
+        <div class="accordion-body" id="fixtures-accordion-body">
+          <div class="template-list" id="template-list"></div>
+        </div>
+      </section>
+
+      <!-- ENGINE STAGES: hidden on landing, revealed when activeView === 'workspace' -->
+      <section class="rail-section rail-stages-section" id="rail-engine-stages">
+        <div class="rail-header">
+          <span>Engine Stages</span>
+        </div>
+        <div class="stage-list">
+          <div class="stage-item" id="stage-item-01">
+            <span class="stage-num">01</span>
+            <div class="stage-info">
+              <strong>Sanitize</strong>
+              <span>Babel / parse5 / PostCSS AST</span>
+            </div>
+            <span class="stage-state" id="stage-state-01">IDLE</span>
+          </div>
+          <div class="stage-item" id="stage-item-02">
+            <span class="stage-num">02</span>
+            <div class="stage-info">
+              <strong>Enforce</strong>
+              <span>0-Byte HMAC Edge Gate</span>
+            </div>
+            <span class="stage-state" id="stage-state-02">IDLE</span>
+          </div>
+          <div class="stage-item" id="stage-item-03">
+            <span class="stage-num">03</span>
+            <div class="stage-info">
+              <strong>Fortify</strong>
+              <span>Sandbox Probes &amp; WAF</span>
+            </div>
+            <span class="stage-state" id="stage-state-03">IDLE</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pinned Bottom-Left Settings Button -->
+      <div class="rail-settings-footer">
+        <button type="button" class="rail-settings-btn" id="btn-open-settings">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="8" cy="8" r="2.2"></circle>
+            <path d="M13.2 8a5.2 5.2 0 0 0-.08-.9l1.38-1.08-1.3-2.25-1.66.54a5.2 5.2 0 0 0-1.56-.9L9.65 1.7h-2.6l-.33 1.71a5.2 5.2 0 0 0-1.56.9l-1.66-.54-1.3 2.25 1.38 1.08a5.2 5.2 0 0 0 0 1.8L2.2 9.98l1.3 2.25 1.66-.54a5.2 5.2 0 0 0 1.56.9l.33 1.71h2.6l.33-1.71a5.2 5.2 0 0 0 1.56-.9l1.66.54 1.3-2.25-1.38-1.08c.05-.3.08-.6.08-.9z"></path>
+          </svg>
+          <span>Settings</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- C. CENTER FOCAL CANVAS -->
+    <main class="center-canvas" id="center-canvas">
+      <div class="panel-resize-handle is-left" id="left-resize-handle" role="separator" aria-orientation="vertical" aria-label="Resize left sidebar" title="Drag to resize · Double-click to reset"></div>
+      <div class="panel-resize-handle is-right" id="right-resize-handle" role="separator" aria-orientation="vertical" aria-label="Resize right inspector" title="Drag to resize · Double-click to reset"></div>
+      <!-- Floating reopen button visible only when left rail is collapsed on landing -->
+      <button type="button" class="icon-btn floating-rail-reopen" id="btn-reopen-left-rail" title="Show Left Sidebar" aria-label="Show Left Sidebar">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="2.5" width="12" height="11" rx="2"></rect>
+          <line x1="6" y1="2.5" x2="6" y2="13.5"></line>
+        </svg>
+      </button>
+
+      <!-- WORKSPACE TOPBAR (hidden on landing page) -->
+      <header class="topbar" id="workspace-topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn topbar-reopen-left" id="btn-topbar-open-left" aria-label="Show left sidebar" title="Show Left Sidebar">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="2.5" width="12" height="11" rx="2"></rect>
+              <line x1="6" y1="2.5" x2="6" y2="13.5"></line>
+            </svg>
+          </button>
+          <button type="button" class="brand-mark brand-mark-btn" id="btn-topbar-home" title="Return to Home" aria-label="Return to Home">P</button>
+          <div class="breadcrumb">
+            <span class="breadcrumb-root">Project Pioneer</span>
+            <span class="breadcrumb-sep">/</span>
+            <span class="breadcrumb-active" id="topbar-project-name">Velvet Club (18+ AI Storefront)</span>
+          </div>
+          <span class="status-badge" id="topbar-project-status">READY</span>
+          <span class="grade-pill" id="topbar-grade-pill">F → A+</span>
+        </div>
+
+        <div class="topbar-right">
+          <div class="topbar-meta-cluster" title="Active sandbox driver, transport encryption, and perimeter scrubbing">
+            <span id="topbar-driver-chip">Sandbox: Checking…</span>
+            <span class="meta-dot">·</span>
+            <span id="topbar-tls-chip">TLS 1.3</span>
+            <span class="meta-dot">·</span>
+            <span>Layer-7 WAF</span>
+          </div>
+          <button type="button" class="btn btn-primary-pill" id="btn-run-agent">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M8 1.25L2.5 3.6v4.15c0 3.35 2.34 6.48 5.5 7.25 3.16-.77 5.5-3.9 5.5-7.25V3.6L8 1.25z"></path>
+            </svg>
+            <span>Run Security Agent</span>
+          </button>
+          <button type="button" class="icon-btn" id="btn-toggle-right-panel" aria-label="Toggle right inspector" aria-expanded="true" title="Toggle Inspector Panel">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="2.5" width="12" height="11" rx="2"></rect>
+              <line x1="10" y1="2.5" x2="10" y2="13.5"></line>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- CLEAN, MINIMAL LANDING PAGE -->
+      <section class="landing-view" id="landing-view" aria-label="Project Pioneer Home">
+        <div class="landing-card">
+          <div class="landing-hero">
+            <div class="landing-emblem" aria-hidden="true">
+              <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
+                <path d="M15 8h16.5C40.613 8 47 14.387 47 23.5S40.613 39 31.5 39H23v9h-8V8zm8 7.5v16h8.2c4.418 0 7.8-3.382 7.8-8s-3.382-8-7.8-8H23z" fill="currentColor"></path>
+              </svg>
+            </div>
+            <h1 class="landing-headline">Project Pioneer. Ready to fortify.</h1>
+          </div>
+
+          <div class="landing-dock" id="landing-dropzone">
+            <div class="landing-dock-meta">
+              <span class="landing-meta-pill" id="landing-driver-chip">Local Isolated Worker</span>
+              <span class="meta-dot">·</span>
+              <span class="landing-meta-pill">TLS 1.3</span>
+              <span class="meta-dot">·</span>
+              <span class="landing-meta-pill">Layer-7 WAF</span>
+            </div>
+
+            <div class="landing-dock-input-wrap">
+              <textarea
+                id="landing-code-input"
+                class="landing-code-input"
+                rows="2"
+                spellcheck="false"
+                aria-label="Drop files or paste code snippet to start a new workspace"
+                placeholder="Drop .html, .js, .ts, .css, or .zip to start a new workspace..."
+              ></textarea>
+            </div>
+
+            <div class="landing-dock-actions">
+              <button type="button" class="btn btn-ghost btn-sm landing-browse-btn" id="btn-landing-browse">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                  <line x1="8" y1="3" x2="8" y2="13"></line>
+                  <line x1="3" y1="8" x2="13" y2="8"></line>
+                </svg>
+                <span>Browse Files / ZIP</span>
+              </button>
+              <button type="button" class="btn btn-primary-pill" id="btn-landing-scan">Scan &amp; Open</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WORKSPACE VIEW (revealed when activeView === 'workspace') -->
+      <div class="workspace-view" id="workspace-view">
+        <div class="canvas-toolbar">
+          <div class="tab-bar" role="tablist">
+            <button type="button" class="tab-btn is-active" data-tab="ingest">Ingest &amp; Code</button>
+            <button type="button" class="tab-btn" data-tab="diff">AST Diff &amp; Vault</button>
+            <button type="button" class="tab-btn" data-tab="preview">Edge Preview &amp; WAF</button>
+          </div>
+          <div class="canvas-actions">
+            <span class="score-readout" id="canvas-score-summary">Score 8/100 → <span class="score-after">98/100</span></span>
+          </div>
+        </div>
+
+        <!-- TAB 1: INGEST & CODE -->
+        <section class="tab-panel is-active" id="panel-ingest">
+          <div class="dropzone" id="dropzone">
+            <div class="dropzone-content">
+              <strong>Drop .html, .js, .ts, .css, or .zip</strong>
+              <span id="dropzone-status">Babel · parse5 · PostCSS AST · AES-256-GCM · Isolated Sandbox</span>
+            </div>
+            <div class="dropzone-buttons">
+              <button type="button" class="btn btn-ghost" id="btn-browse-files">Browse Files / ZIP</button>
+              <button type="button" class="btn btn-secondary" id="btn-ingest-editor">Scan &amp; Deploy Code</button>
+            </div>
+          </div>
+
+          <div class="split-editor-wrap">
+            <div class="file-tree-pane">
+              <div class="pane-head">
+                <span>Project Files</span>
+                <button type="button" class="btn-link" id="btn-add-file">+ File</button>
+              </div>
+              <div class="file-tree" id="editor-file-tree"></div>
+
+              <div class="policy-box">
+                <div class="pane-head"><span>Edge &amp; WAF Policy</span></div>
+                <label class="check-row" id="policy-row-age">
+                  <input type="checkbox" id="policy-age-gate" checked />
+                  <span id="policy-label-age">0-Byte Age Gate (18+)</span>
+                </label>
+                <label class="check-row" id="policy-row-waf">
+                  <input type="checkbox" id="policy-waf" checked />
+                  <span id="policy-label-waf">Layer-7 WAF Scrubbing</span>
+                </label>
+                <label class="check-row" id="policy-row-csp">
+                  <input type="checkbox" id="policy-csp" checked />
+                  <span id="policy-label-csp">Strict CSP &amp; HSTS</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="code-editor-pane">
+              <div class="pane-head pane-head-canvas">
+                <span class="mono-meta" id="active-editor-filename">index.html</span>
+                <div class="editor-head-right">
+                  <button type="button" class="editor-issues-pill is-hidden" id="editor-issues-pill" title="Cycle through flagged lines">● 0 Issues</button>
+                  <span class="mono-meta" id="active-editor-stats">0 LINES · 0 B</span>
+                </div>
+              </div>
+              <div class="code-editor-stage" id="code-editor-stage">
+                <div class="code-editor-gutter" id="code-editor-gutter" aria-hidden="true"></div>
+                <div class="code-editor-scroll-wrap">
+                  <pre class="code-highlight-layer" id="code-highlight-layer" aria-hidden="true"></pre>
+                  <textarea id="code-editor" class="code-textarea" spellcheck="false" aria-label="Source code editor"></textarea>
+                </div>
+                <div class="marker-popover is-hidden" id="marker-popover" role="dialog" aria-label="Vulnerability explanation">
+                  <div class="marker-popover-head">
+                    <strong id="popover-title">Issue Details</strong>
+                    <button type="button" class="icon-btn icon-btn-xs" id="btn-close-popover" aria-label="Close issue details">✕</button>
+                  </div>
+                  <div class="marker-popover-body">
+                    <div class="popover-section">
+                      <span class="popover-label">What's wrong</span>
+                      <p id="popover-wrong"></p>
+                    </div>
+                    <div class="popover-section">
+                      <span class="popover-label">How it gets hacked</span>
+                      <p id="popover-hack"></p>
+                    </div>
+                    <div class="popover-section">
+                      <span class="popover-label">How Pioneer fixes it</span>
+                      <p id="popover-fix"></p>
+                    </div>
+                  </div>
+                  <div class="marker-popover-foot">
+                    <button type="button" class="btn-link" id="btn-popover-audit">Open in Audit Notes →</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: AST DIFF & VAULT -->
+        <section class="tab-panel" id="panel-diff">
+          <div class="diff-workspace">
+            <div class="file-tree-pane">
+              <div class="pane-head"><span>Mutated Files</span></div>
+              <div class="file-tree" id="diff-file-tree"></div>
+
+              <div class="vault-pane">
+                <div class="pane-head">
+                  <span>AES-256-GCM Vault</span>
+                  <span class="mini-badge" id="vault-count-badge">0</span>
+                </div>
+                <div class="vault-list" id="vault-list"></div>
+              </div>
+            </div>
+
+            <div class="diff-main-pane">
+              <div class="pane-head pane-head-canvas">
+                <span class="mono-meta" id="diff-active-path">app.js</span>
+                <div class="diff-controls">
+                  <button type="button" class="btn-toggle is-active" id="btn-diff-split">Side-by-Side</button>
+                  <button type="button" class="btn-toggle" id="btn-diff-unified">Unified Patch</button>
+                </div>
+              </div>
+
+              <div class="diff-split" id="diff-split-view">
+                <div class="diff-col">
+                  <div class="diff-col-head">Original (Vulnerable)</div>
+                  <div class="diff-lines" id="diff-left-lines"></div>
+                </div>
+                <div class="diff-col">
+                  <div class="diff-col-head">Patched (AST Remediated)</div>
+                  <div class="diff-lines" id="diff-right-lines"></div>
+                </div>
+              </div>
+
+              <pre class="unified-patch is-hidden" id="diff-unified-view"></pre>
+
+              <div class="findings-pane">
+                <div class="pane-head">
+                  <span>SAST + AST Findings</span>
+                  <span class="mono-meta" id="findings-summary-meta">0 findings</span>
+                </div>
+                <div class="findings-list" id="findings-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: EDGE PREVIEW & WAF -->
+        <section class="tab-panel" id="panel-preview">
+          <div class="preview-layout">
+            <div class="preview-card">
+              <div class="pane-head">
+                <span>Live Edge-Gated Deployment</span>
+                <div class="preview-toolbar-actions">
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-check-zero-bytes">Test 0-Byte Gate</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-unlock-preview">Mint Token &amp; Unlock</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-revoke-preview">Revoke</button>
+                  <a class="btn btn-ghost btn-sm" id="link-open-deployed" href="/deployed/velvet-18plus" target="_blank" rel="noopener">Open Tab ↗</a>
+                </div>
+              </div>
+              <div class="edge-probe-bar" id="edge-probe-bar">
+                Click "Test 0-Byte Gate" to verify HTTP 403 and 0 protected origin bytes prior to token verification.
+              </div>
+              <iframe id="deployed-preview-frame" class="preview-iframe" title="Live Edge-Gated Preview" src="/deployed/velvet-18plus"></iframe>
+            </div>
+
+            <div class="waf-card">
+              <div class="pane-head">
+                <span>Layer-7 WAF Probe Console</span>
+                <span class="mini-badge badge-pass">LIVE</span>
+              </div>
+              <div class="waf-presets">
+                <button type="button" class="btn btn-secondary btn-sm" data-waf-preset="sqli">SQLi ' OR 1=1--</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-waf-preset="xss">XSS &lt;script&gt;</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-waf-preset="traversal">Traversal ../../etc/passwd</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-waf-preset="bot">Bot sqlmap/1.7</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-waf-preset="clean">Clean Request</button>
+              </div>
+              <div class="waf-input-row">
+                <input type="text" id="waf-custom-payload" class="text-input" placeholder="Enter custom payload or query vector…" />
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-send-waf-probe">Fire Probe</button>
+              </div>
+              <div class="waf-verdict" id="waf-verdict-box">Ready to probe deployed edge route.</div>
+              <div class="waf-log" id="waf-log"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- INTERACTIVE ATTACK MAP VIEW (opened via Features -> Attack Map) -->
+      <section class="attack-map-view is-hidden" id="attack-map-view" aria-label="Attack Map Flowchart">
+        <div class="attack-map-strip">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-attack-map-back">← Back to Workspace</button>
+          <div class="seg-control" id="seg-attack-phase" role="group" aria-label="Attack path mode">
+            <button type="button" class="seg-btn is-active" data-attack-phase="before">
+              <span class="am-dot-before"></span>
+              <span>Vulnerable Path (Before)</span>
+            </button>
+            <button type="button" class="seg-btn" data-attack-phase="after">
+              <span class="am-dot-after"></span>
+              <span>Fortified Path (After)</span>
+            </button>
+          </div>
+          <span class="mini-badge badge-fail" id="attack-map-count">0 Exposed Entry Points</span>
+        </div>
+
+        <div class="attack-map-board" id="attack-map-board">
+          <svg class="attack-map-svg" id="attack-map-svg" aria-hidden="true"></svg>
+        </div>
+
+        <div class="attack-map-detail" id="attack-map-detail"></div>
+      </section>
+    </main>
+
+    <!-- D. RIGHT INSPECTOR RAIL (280px, hidden on landing page) -->
+    <aside class="right-panel" id="right-panel">
+      <section class="panel-section grow">
+        <div class="rail-header">
+          <span>Agent Run Timeline</span>
+          <span class="mini-badge" id="agent-run-status">READY</span>
+        </div>
+        <div class="agent-timeline" id="agent-timeline">
+          <div class="timeline-empty">Click <strong>Run Security Agent</strong> or drop a project to stream live AST mutation, sandbox build, and Stage 03 verification checks.</div>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="rail-header">
+          <span>Sandbox Telemetry</span>
+          <span class="mini-badge" id="sandbox-driver-badge">DETECTING</span>
+        </div>
+        <div class="fallback-banner is-hidden" id="sandbox-fallback-banner"></div>
+        <div class="telemetry-grid">
+          <div class="telemetry-cell">
+            <span>Container / Worker</span>
+            <strong class="mono-meta" id="tel-container-id">—</strong>
+          </div>
+          <div class="telemetry-cell">
+            <span>Assigned Cap</span>
+            <strong class="mono-meta" id="tel-assigned-cap">2 GB / 2 vCPU</strong>
+          </div>
+          <div class="telemetry-cell">
+            <span>Memory Usage</span>
+            <strong class="mono-meta" id="tel-mem-usage">—</strong>
+          </div>
+          <div class="telemetry-cell">
+            <span>CPU / Exit</span>
+            <strong class="mono-meta" id="tel-cpu-exit">—</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel-section panel-section-footer">
+        <div class="rail-header">
+          <span>Export &amp; VPS Deploy</span>
+        </div>
+        <div class="export-actions">
+          <a class="btn btn-ghost btn-full" id="btn-export-zip" href="/api/projects/velvet-18plus/export?format=zip">Export Patched ZIP</a>
+          <button type="button" class="btn btn-secondary btn-full" id="btn-deploy-vps">Deploy to VPS</button>
+        </div>
+        <pre class="vps-output is-hidden" id="vps-deploy-output"></pre>
+      </section>
+    </aside>
+  </div>
+
+  <!-- SETTINGS MODAL (Two-Pane Antigravity 2.0 Architecture) -->
+  <div class="modal-backdrop is-hidden" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-card modal-card-settings">
+      <div class="settings-shell">
+        <nav class="settings-rail" aria-label="Settings sections">
+          <div class="settings-rail-label" id="settings-modal-title">Settings</div>
+          <div class="settings-nav-list" role="tablist">
+            <button type="button" class="settings-nav-btn is-active" data-settings-tab="specs" role="tab" aria-selected="true">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2.2" y="3" width="11.6" height="10" rx="2"></rect>
+                <line x1="2.2" y1="6.5" x2="13.8" y2="6.5"></line>
+              </svg>
+              <span>Playground &amp; Sandbox</span>
+            </button>
+            <button type="button" class="settings-nav-btn" data-settings-tab="appearance" role="tab" aria-selected="false">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="8" cy="8" r="3"></circle>
+                <line x1="8" y1="1.75" x2="8" y2="3"></line>
+                <line x1="8" y1="13" x2="8" y2="14.25"></line>
+                <line x1="1.75" y1="8" x2="3" y2="8"></line>
+                <line x1="13" y1="8" x2="14.25" y2="8"></line>
+              </svg>
+              <span>Appearance</span>
+            </button>
+            <button type="button" class="settings-nav-btn" data-settings-tab="prefs" role="tab" aria-selected="false">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="2.5" width="12" height="11" rx="2"></rect>
+                <line x1="6" y1="2.5" x2="6" y2="13.5"></line>
+              </svg>
+              <span>Workspace</span>
+            </button>
+          </div>
+        </nav>
+
+        <div class="settings-content">
+          <button type="button" class="icon-btn settings-close-btn" id="btn-close-settings" aria-label="Close Settings">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+              <line x1="4" y1="4" x2="12" y2="12"></line>
+              <line x1="12" y1="4" x2="4" y2="12"></line>
+            </svg>
+          </button>
+
+          <!-- Section 1: Playground & Sandbox Specs -->
+          <section class="settings-section is-active" id="settings-panel-specs">
+            <header class="settings-page-header">
+              <h2 class="settings-page-title">Playground &amp; Sandbox</h2>
+              <p class="settings-page-subtitle">Configure local worker resource caps and remote VPS scaling policies.</p>
+            </header>
+
+            <div class="settings-group-card">
+              <div class="settings-card-header">
+                <span>Sandbox Resource Limits</span>
+                <span class="mini-badge" id="playground-mode-badge">2–4 GB</span>
+              </div>
+              <div class="settings-card-inner">
+                <div class="spec-grid">
+                  <label class="field-group">
+                    <span>Memory Cap</span>
+                    <select id="select-ram-gb" class="select-input">
+                      <option value="2">2 GB RAM</option>
+                      <option value="3">3 GB RAM</option>
+                      <option value="4">4 GB RAM</option>
+                    </select>
+                  </label>
+                  <label class="field-group">
+                    <span>CPU Cores</span>
+                    <select id="select-cpus" class="select-input">
+                      <option value="2">2 vCPU</option>
+                      <option value="3">3 vCPU</option>
+                      <option value="4">4 vCPU</option>
+                    </select>
+                  </label>
+                </div>
+
+                <div class="vps-scale-box">
+                  <div class="vps-scale-head">
+                    <span>VPS Resource Scaling</span>
+                    <button type="button" class="btn-link" id="btn-toggle-vps">Configure</button>
+                  </div>
+                  <p class="vps-scale-note" id="vps-scale-summary">
+                    Local cap active (2–4 GB / 2–4 cores). Connect a VPS to unlock 8–32 GB RAM &amp; 6–16 cores.
+                  </p>
+                  <form id="vps-config-form" class="vps-form is-hidden">
+                    <label class="check-row">
+                      <input type="checkbox" id="vps-connected-chk" />
+                      <span>VPS Connected (Unlock Scale Tier)</span>
+                    </label>
+                    <label class="field-group">
+                      <span>VPS Domain / Host</span>
+                      <input type="text" id="vps-domain-input" class="text-input" placeholder="pioneer.yourdomain.com" />
+                    </label>
+                    <label class="field-group">
+                      <span>VPS Deploy Webhook (optional)</span>
+                      <input type="text" id="vps-endpoint-input" class="text-input" placeholder="https://vps.yourdomain.com/deploy" />
+                    </label>
+                    <div class="spec-grid">
+                      <label class="field-group">
+                        <span>Max RAM (GB)</span>
+                        <input type="number" id="vps-max-ram" class="text-input" min="4" max="128" value="16" />
+                      </label>
+                      <label class="field-group">
+                        <span>Max vCPU</span>
+                        <input type="number" id="vps-max-cpus" class="text-input" min="4" max="64" value="8" />
+                      </label>
+                    </div>
+                    <button type="submit" class="btn btn-secondary btn-full">Save VPS Scaling Policy</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Section 2: Appearance -->
+          <section class="settings-section" id="settings-panel-appearance">
+            <header class="settings-page-header">
+              <h2 class="settings-page-title">Appearance</h2>
+              <p class="settings-page-subtitle">Configure Project Pioneer's visual theme and display preferences.</p>
+            </header>
+
+            <!-- Card A: Agent Timeline -->
+            <div class="settings-card-label">Agent Timeline</div>
+            <div class="settings-group-card">
+              <div class="settings-row">
+                <div class="settings-row-info">
+                  <div class="settings-row-title">Agent Run Steps</div>
+                  <div class="settings-row-desc">Choose how much detail is shown in the Agent Run Timeline.</div>
+                </div>
+                <div class="seg-control" id="seg-timeline-mode" role="group" aria-label="Agent Run Steps">
+                  <button type="button" class="seg-btn is-active" data-timeline-mode="default">Default</button>
+                  <button type="button" class="seg-btn" data-timeline-mode="verbose">Verbose</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card B: Appearance -->
+            <div class="settings-card-label">Appearance</div>
+            <div class="settings-group-card">
+              <div class="settings-row">
+                <div class="settings-row-info">
+                  <div class="settings-row-title">Theme</div>
+                  <div class="settings-row-desc">Follow your operating system or pick a fixed appearance.</div>
+                </div>
+                <div class="seg-control" id="seg-theme-mode" role="group" aria-label="Theme">
+                  <button type="button" class="seg-btn seg-btn-icon" data-theme-mode="system" title="System" aria-label="System theme">
+                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="2" y="2.5" width="12" height="8.5" rx="1.5"></rect>
+                      <line x1="5.5" y1="13.5" x2="10.5" y2="13.5"></line>
+                      <line x1="8" y1="11" x2="8" y2="13.5"></line>
+                    </svg>
+                    <span>System</span>
+                  </button>
+                  <button type="button" class="seg-btn seg-btn-icon" data-theme-mode="light" title="Light" aria-label="Light theme">
+                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true">
+                      <circle cx="8" cy="8" r="2.6"></circle>
+                      <line x1="8" y1="1.8" x2="8" y2="3"></line>
+                      <line x1="8" y1="13" x2="8" y2="14.2"></line>
+                      <line x1="1.8" y1="8" x2="3" y2="8"></line>
+                      <line x1="13" y1="8" x2="14.2" y2="8"></line>
+                      <line x1="3.6" y1="3.6" x2="4.5" y2="4.5"></line>
+                      <line x1="11.5" y1="11.5" x2="12.4" y2="12.4"></line>
+                      <line x1="12.4" y1="3.6" x2="11.5" y2="4.5"></line>
+                      <line x1="4.5" y1="11.5" x2="3.6" y2="12.4"></line>
+                    </svg>
+                    <span>Light</span>
+                  </button>
+                  <button type="button" class="seg-btn seg-btn-icon is-active" data-theme-mode="dark" title="Dark" aria-label="Dark theme">
+                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M13.2 10.1A5.4 5.4 0 0 1 5.9 2.8 5.5 5.5 0 1 0 13.2 10.1z"></path>
+                    </svg>
+                    <span>Dark</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="settings-row">
+                <div class="settings-row-info">
+                  <div class="settings-row-title">Contrast</div>
+                  <div class="settings-row-desc">Increase border hairlines and secondary text contrast.</div>
+                </div>
+                <div class="seg-control" id="seg-contrast" role="group" aria-label="Contrast">
+                  <button type="button" class="seg-btn is-active" data-contrast="default">Default</button>
+                  <button type="button" class="seg-btn" data-contrast="strong">Strong</button>
+                </div>
+              </div>
+
+              <div class="settings-row">
+                <div class="settings-row-info">
+                  <div class="settings-row-title">Font</div>
+                  <div class="settings-row-desc">Interface typeface used across panels and navigation.</div>
+                </div>
+                <select id="select-appearance-font" class="pill-select" aria-label="Font family">
+                  <option value="Inter">Inter</option>
+                  <option value="Google Sans">Google Sans</option>
+                  <option value="SF Pro Text">SF Pro Text</option>
+                  <option value="JetBrains Mono">JetBrains Mono</option>
+                  <option value="System UI">System UI</option>
+                </select>
+              </div>
+
+              <div class="settings-row">
+                <div class="settings-row-info">
+                  <div class="settings-row-title">Font Size</div>
+                  <div class="settings-row-desc">Base UI text size across the studio.</div>
+                </div>
+                <select id="select-appearance-font-size" class="pill-select" aria-label="Font size">
+                  <option value="12">12px</option>
+                  <option value="13">13px</option>
+                  <option value="14">14px</option>
+                  <option value="15">15px</option>
+                  <option value="16">16px</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Card C: Dark Theme -->
+            <div class="settings-card-label">Dark Theme</div>
+            <div class="settings-group-card">
+              <div class="settings-row">
+                <div class="settings-row-info">
+                  <div class="settings-row-title">Preset</div>
+                  <div class="settings-row-desc">Select a curated palette or customize colors below.</div>
+                </div>
+                <div class="preset-dropdown" id="preset-dropdown">
+                  <button type="button" class="pill-dropdown-btn" id="btn-preset-dropdown" aria-haspopup="listbox" aria-expanded="false">
+                    <span id="preset-dropdown-label">Default Dark</span>
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="4 6 8 10 12 6"></polyline>
+                    </svg>
+                  </button>
+                  <div class="preset-dropdown-menu is-hidden" id="preset-dropdown-menu" role="listbox" aria-label="Dark theme presets"></div>
+                </div>
+              </div>
+
+              <div class="settings-row">
+                <div class="settings-row-info">
+                  <div class="settings-row-title">Background</div>
+                  <div class="settings-row-desc">Primary canvas base color in dark mode.</div>
+                </div>
+                <div class="color-pill-input">
+                  <input type="color" id="color-bg-picker" class="color-swatch-input" value="#070708" aria-label="Background color picker" />
+                  <input type="text" id="color-bg-hex" class="color-hex-input" value="#070708" maxlength="7" spellcheck="false" aria-label="Background hex color" />
+                </div>
+              </div>
+
+              <div class="settings-row">
+                <div class="settings-row-info">
+                  <div class="settings-row-title">Foreground</div>
+                  <div class="settings-row-desc">Primary ink color for headings and active labels.</div>
+                </div>
+                <div class="color-pill-input">
+                  <input type="color" id="color-fg-picker" class="color-swatch-input" value="#FFFFFF" aria-label="Foreground color picker" />
+                  <input type="text" id="color-fg-hex" class="color-hex-input" value="#FFFFFF" maxlength="7" spellcheck="false" aria-label="Foreground hex color" />
+                </div>
+              </div>
+
+              <div class="settings-row">
+                <div class="settings-row-info">
+                  <div class="settings-row-title">Accent</div>
+                  <div class="settings-row-desc">Highlight and selection accent color.</div>
+                </div>
+                <div class="color-pill-input">
+                  <input type="color" id="color-accent-picker" class="color-swatch-input" value="#2F71E3" aria-label="Accent color picker" />
+                  <input type="text" id="color-accent-hex" class="color-hex-input" value="#2F71E3" maxlength="7" spellcheck="false" aria-label="Accent hex color" />
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-reset-row">
+              <button type="button" class="btn-link settings-reset-btn" id="btn-reset-appearance">Reset to Default</button>
+            </div>
+          </section>
+
+          <!-- Section 3: Workspace Preferences -->
+          <section class="settings-section" id="settings-panel-prefs">
+            <header class="settings-page-header">
+              <h2 class="settings-page-title">Workspace</h2>
+              <p class="settings-page-subtitle">Configure startup view and sidebar behavior.</p>
+            </header>
+
+            <div class="settings-group-card">
+              <div class="settings-card-inner prefs-list">
+                <label class="field-group">
+                  <span>Default Landing View</span>
+                  <select id="pref-default-view" class="select-input">
+                    <option value="landing">Clean Landing Page (Default)</option>
+                    <option value="workspace">Direct to Workspace</option>
+                  </select>
+                </label>
+
+                <label class="field-group">
+                  <span>Sidebar Behavior</span>
+                  <select id="pref-sidebar-behavior" class="select-input">
+                    <option value="remember">Remember Last Sidebar State</option>
+                    <option value="always-open">Always Expand Sidebars in Workspace</option>
+                    <option value="focus">Focus Mode (Hide Sidebars in Workspace)</option>
+                  </select>
+                </label>
+
+                <p class="prefs-note">Preferences are saved locally in your browser and applied across sessions.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABOUT MODAL -->
+  <div class="modal-backdrop is-hidden" id="about-modal" role="dialog" aria-modal="true" aria-labelledby="about-modal-title">
+    <div class="modal-card modal-card-compact">
+      <div class="modal-header">
+        <h2 class="modal-title" id="about-modal-title">About Project Pioneer</h2>
+        <button type="button" class="icon-btn" id="btn-close-about" aria-label="Close About dialog">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="4" x2="12" y2="12"></line>
+            <line x1="12" y1="4" x2="4" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body about-body">
+        <div class="about-brand-row">
+          <div class="brand-mark">P</div>
+          <div>
+            <div class="about-name">Project Pioneer</div>
+            <div class="about-sub">Security &amp; Deployment Studio</div>
+          </div>
+        </div>
+        <p class="about-desc">
+          Autonomous AST code remediation, AES-256-GCM secret vaulting, 0-byte HMAC edge gating, isolated sandbox verification, and Layer-7 WAF enforcement.
+        </p>
+        <div class="about-meta-row">
+          <span>Active Runtime</span>
+          <strong class="mono-meta" id="about-driver-info">Local Isolated Worker</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REMOVE PROJECT CONFIRMATION MODAL -->
+  <div class="modal-backdrop is-hidden" id="remove-project-modal" role="dialog" aria-modal="true" aria-labelledby="remove-project-title">
+    <div class="modal-card modal-card-remove">
+      <div class="modal-body remove-modal-body">
+        <h2 class="remove-modal-title" id="remove-project-title">Remove project?</h2>
+        <p class="remove-modal-sub">This removes the project from your workspace list.</p>
+        <div class="remove-modal-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-remove-project">Cancel</button>
+          <button type="button" class="btn btn-danger-soft btn-sm" id="btn-confirm-remove-project">Remove</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUDIT NOTES & REPORT DRAWER -->
+  <div class="drawer-backdrop is-hidden" id="audit-notes-drawer" role="dialog" aria-modal="true" aria-labelledby="audit-drawer-title">
+    <aside class="audit-drawer">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="audit-drawer-title">Audit Notes &amp; Report</h2>
+          <p class="audit-drawer-sub">Document findings, track remediation notes, and export a shareable report.</p>
+        </div>
+        <button type="button" class="icon-btn" id="btn-close-audit" aria-label="Close Audit Notes">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="4" x2="12" y2="12"></line>
+            <line x1="12" y1="4" x2="4" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="audit-summary-bar">
+        <span class="mono-meta" id="audit-summary-counts">0 Critical · 0 Warnings · 0 Fixed</span>
+        <span class="mini-badge badge-pass" id="audit-summary-score">100/100 → 100/100</span>
+      </div>
+
+      <div class="audit-drawer-body">
+        <div class="audit-checklist" id="audit-checklist"></div>
+        <div class="audit-general-wrap">
+          <label class="field-group">
+            <span>General Notes</span>
+            <textarea id="audit-general-notes" class="audit-note-input" rows="3" placeholder="Overall security review notes, deployment sign-off, or follow-up items…"></textarea>
+          </label>
+        </div>
+      </div>
+
+      <div class="audit-drawer-footer">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-export-audit-md">Download Markdown (.md)</button>
+        <button type="button" class="btn btn-primary-pill" id="btn-print-audit-pdf">Print / Save as PDF</button>
+      </div>
+    </aside>
+  </div>
+
+  <div class="print-report-root" id="print-report-root" aria-hidden="true"></div>
+
+  <script src="/features.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
